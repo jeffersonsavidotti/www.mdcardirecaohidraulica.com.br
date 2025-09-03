@@ -29,7 +29,7 @@
             background: linear-gradient(135deg, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.6)), 
                         url('https://images.unsplash.com/photo-1553992211-715518b5c21f?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D') no-repeat center center;
             background-size: cover;
-            background-attachment: fixed;
+            /* Removido background-attachment: fixed para evitar travamentos */
         }
         
         .brand-yellow { color: #FFD700; }
@@ -39,7 +39,9 @@
         
         .glass-effect {
             background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(20px);
+            /* Otimizado backdrop-filter para melhor performance */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.2);
         }
         
@@ -131,6 +133,36 @@
         .stagger-1 { animation-delay: 0.1s; }
         .stagger-2 { animation-delay: 0.2s; }
         .stagger-3 { animation-delay: 0.3s; }
+
+        /* Otimizações para dispositivos touch */
+        .touch-device .fade-in {
+            animation: none;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .touch-device .card-hover:hover {
+            transform: none;
+        }
+
+        /* Otimização de performance para transformações */
+        .card-hover,
+        .btn-primary,
+        .whatsapp-float {
+            will-change: transform;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+
+        /* Reduzir complexidade de animações em dispositivos com baixa performance */
+        @media (prefers-reduced-motion: reduce) {
+            .fade-in,
+            .card-hover,
+            .whatsapp-float {
+                animation: none;
+                transition: none;
+            }
+        }
     </style>
 </head>
 <body class="antialiased">
@@ -540,6 +572,59 @@
                 mapIframe.style.display = 'none';
                 mapFallback.style.display = 'flex';
             });
+        }
+
+        // Otimização de performance para scroll e animações
+        let ticking = false;
+        let lastScrollY = window.scrollY;
+
+        // Função otimizada para scroll com requestAnimationFrame
+        function updateScroll() {
+            ticking = false;
+            
+            // Aqui você pode adicionar lógica adicional se necessário
+            // Por exemplo, para mostrar/ocultar header baseado no scroll
+        }
+
+        // Throttle do scroll para melhor performance
+        function requestTick() {
+            if (!ticking) {
+                requestAnimationFrame(updateScroll);
+                ticking = true;
+            }
+        }
+
+        // Event listener otimizado para scroll
+        window.addEventListener('scroll', function() {
+            lastScrollY = window.scrollY;
+            requestTick();
+        }, { passive: true });
+
+        // Otimização para dispositivos móveis
+        if ('ontouchstart' in window) {
+            // Desabilitar algumas animações em dispositivos touch para melhor performance
+            document.body.classList.add('touch-device');
+        }
+
+        // Prevenção de travamentos em animações CSS
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        // Observer otimizado para elementos com fade-in
+        const fadeElements = document.querySelectorAll('.fade-in');
+        if (fadeElements.length > 0) {
+            const fadeObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, observerOptions);
+
+            fadeElements.forEach(el => fadeObserver.observe(el));
         }
     </script>
 
